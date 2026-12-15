@@ -7,6 +7,7 @@ dependencies = [
     "mistralai-capabilities-backend-workflows==0.1.88",
     "mistralai-capabilities-base-core==0.1.88",
     "mistralai-capabilities-deployment-apps==0.1.88",
+    "opentelemetry-sdk>=1.45.1,<1.46",
 ]
 
 [tool.uv]

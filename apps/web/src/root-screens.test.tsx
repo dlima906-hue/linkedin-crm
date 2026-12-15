@@ -8,6 +8,7 @@ import {
 } from "@tanstack/react-router";
 import type { RouteComponent } from "@tanstack/react-router";
 import { cleanup, render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 import { NotFound } from "./not-found";
@@ -82,7 +83,9 @@ const renderRoot = (
   });
 
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <RootScreensContext value={source}>{children}</RootScreensContext>
+    <RootScreensContext value={source}>
+      <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
+    </RootScreensContext>
   );
 
   render(<RouterProvider router={router} />, { wrapper });
@@ -111,17 +114,11 @@ describe("the root screens", () => {
     expect(screen.getByText("Rien ne se trouve à cette adresse.")).toBeTruthy();
   });
 
-  test("the plain starter page renders the source's eyebrow and hint, its paths left to right", async () => {
-    renderRoot(home(), french(), { locale: "fr" });
+  test("the home page renders the funnel board's header and navigation", async () => {
+    renderRoot(home(), french());
 
-    const file = await screen.findByText("apps/web/src/routes/index.tsx");
-
-    expect(screen.getByText("Pour commencer")).toBeTruthy();
-    expect(file.tagName).toBe("CODE");
-    expect(file.getAttribute("dir")).toBe("ltr");
-    expect(file.parentElement?.textContent).toBe(
-      "Modifiez apps/web/src/routes/index.tsx ou ajoutez une route dans apps/web/src/routes/."
-    );
+    await screen.findByText("LinkedIn CRM");
+    expect(screen.getByRole("link", { name: "Importar CSV" })).toBeTruthy();
   });
 
   test("with no locale on the root route, they ask for English and never resolve one", async () => {
@@ -135,22 +132,12 @@ describe("the root screens", () => {
     expect(resolveLocale).not.toHaveBeenCalled();
   });
 
-  test("a source's own screens replace the plain ones, given the words and the paths", async () => {
+  test("a source's own not-found screen replaces the plain one", async () => {
     const source = french({
       NotFound: ({ texts }) => <h1>{`404 · ${texts.notFound}`}</h1>,
-      Starter: ({ texts, appName, paths }) => (
-        <h1>{`${texts.starterEyebrow} · ${appName} · ${paths.file}`}</h1>
-      ),
     });
 
     renderRoot(NotFound, source, { locale: "fr" });
     await screen.findByRole("heading", { name: "404 · Page introuvable" });
-
-    cleanup();
-    renderRoot(home(), source, { locale: "fr" });
-    // The app's name is the build's (`APP_NAME`, which an app's `.env` may set).
-    await screen.findByRole("heading", {
-      name: /^Pour commencer · .+ · apps\/web\/src\/routes\/index\.tsx$/u,
-    });
   });
 });
